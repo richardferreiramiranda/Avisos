@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mural de Avisos - Guga Volks Imports</title>
+    <style>
+        :root {
+            --primary-color: #001e50; /* Azul estilo VW */
+            --secondary-color: #f4f4f4;
+            --text-color: #333;
+            --accent-color: #e31b23; /* Vermelho para destaque */
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--secondary-color);
+            color: var(--text-color);
+        }
+
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        header h1 {
+            font-size: 2rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        /* Painel de Postagem */
+        .admin-panel {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            border-left: 5px solid var(--accent-color);
+        }
+
+        .admin-panel h2 {
+            margin-bottom: 15px;
+            color: var(--primary-color);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+
+        textarea {
+            resize: vertical;
+            height: 100px;
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background-color: #001133;
+        }
+
+        /* Mural de Avisos */
+        .aviso-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .aviso-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+
+        .aviso-title {
+            font-size: 1.2rem;
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        .aviso-date {
+            font-size: 0.85rem;
+            color: #777;
+        }
+
+        .aviso-content {
+            line-height: 1.6;
+        }
+
+        .btn-delete {
+            background-color: var(--accent-color);
+            padding: 5px 10px;
+            font-size: 0.8rem;
+            margin-top: 15px;
+        }
+
+        .btn-delete:hover {
+            background-color: #b3151b;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Guga Volks Imports</h1>
+        <p>Mural Interno de Avisos</p>
+    </header>
+
+    <div class="container">
+        <div class="admin-panel">
+            <h2>Publicar Novo Aviso</h2>
+            <form id="form-aviso">
+                <div class="form-group">
+                    <input type="text" id="titulo" placeholder="Título do Aviso" required>
+                </div>
+                <div class="form-group">
+                    <textarea id="mensagem" placeholder="Digite a mensagem do aviso aqui..." required></textarea>
+                </div>
+                <button type="submit">Publicar Aviso</button>
+            </form>
+        </div>
+
+        <div id="mural-avisos">
+            </div>
+    </div>
+
+    <script>
+        // Inicializa os avisos buscando do armazenamento local (ou cria um array vazio)
+        let avisos = JSON.parse(localStorage.getItem('gugaAvisos')) || [];
+
+        const formAviso = document.getElementById('form-aviso');
+        const muralAvisos = document.getElementById('mural-avisos');
+
+        // Função para formatar a data
+        function formatarData() {
+            const data = new Date();
+            return data.toLocaleDateString('pt-BR') + ' às ' + data.toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'});
+        }
+
+        // Função para renderizar os avisos na tela
+        function renderizarAvisos() {
+            muralAvisos.innerHTML = ''; // Limpa o mural
+
+            if(avisos.length === 0) {
+                muralAvisos.innerHTML = '<p style="text-align: center; color: #777;">Nenhum aviso publicado ainda.</p>';
+                return;
+            }
+
+            // Inverte o array para mostrar os mais recentes primeiro
+            const avisosReversos = [...avisos].reverse();
+
+            avisosReversos.forEach((aviso, index) => {
+                // Como invertemos a ordem visual, precisamos calcular o ID real para deletar
+                const idReal = avisos.length - 1 - index; 
+
+                const card = document.createElement('div');
+                card.className = 'aviso-card';
+                card.innerHTML = `
+                    <div class="aviso-header">
+                        <span class="aviso-title">${aviso.titulo}</span>
+                        <span class="aviso-date">${aviso.data}</span>
+                    </div>
+                    <div class="aviso-content">
+                        ${aviso.mensagem.replace(/\n/g, '<br>')}
+                    </div>
+                    <button class="btn-delete" onclick="deletarAviso(${idReal})">Excluir Aviso</button>
+                `;
+                muralAvisos.appendChild(card);
+            });
+        }
+
+        // Evento de envio do formulário
+        formAviso.addEventListener('submit', function(e) {
+            e.preventDefault(); // Evita que a página recarregue
+
+            const titulo = document.getElementById('titulo').value;
+            const mensagem = document.getElementById('mensagem').value;
+
+            const novoAviso = {
+                titulo: titulo,
+                mensagem: mensagem,
+                data: formatarData()
+            };
+
+            // Adiciona ao array e salva no LocalStorage
+            avisos.push(novoAviso);
+            localStorage.setItem('gugaAvisos', JSON.stringify(avisos));
+
+            // Limpa o formulário e atualiza a tela
+            formAviso.reset();
+            renderizarAvisos();
+        });
+
+        // Função para deletar um aviso
+        function deletarAviso(id) {
+            if(
